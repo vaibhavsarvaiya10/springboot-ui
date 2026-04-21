@@ -50,21 +50,25 @@
       {
         "name": "Build-Docker",
         "actions": [
-          {
+            {
             "name": "DockerBuild",
             "actionTypeId": {
-              "category": "Build",
-              "owner": "AWS",
-              "provider": "CodeBuild",
-              "version": "1"
+                "category": "Build",
+                "owner": "AWS",
+                "provider": "CodeBuild",
+                "version": "1"
             },
-            "inputArtifacts": [{ "name": "JarOutput" }],
+            "inputArtifacts": [
+                { "name": "SourceOutput" },
+                { "name": "JarOutput" }
+            ],
             "outputArtifacts": [{ "name": "DockerOutput" }],
             "configuration": {
-              "ProjectName": "springboot-ui-docker-build"
+                "ProjectName": "springboot-ui-docker-build",
+                "PrimarySource": "SourceOutput"
             },
             "runOrder": 1
-          }
+            }
         ]
       },
       {
