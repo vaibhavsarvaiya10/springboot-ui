@@ -10,52 +10,47 @@ phases:
     commands:
       - |
         set -e
-        echo "=== Working dir ==="
-        pwd
-        echo "=== Top-level files ==="
-        ls -la
+        echo "Primary source dir: $(pwd)"
+        echo "Known CodeBuild source dirs:"
+        env | grep CODEBUILD_SRC_DIR || true
 
-        echo "=== Ensure target/ exists ==="
         mkdir -p target
 
-        echo "=== Find jar inside all input artifacts ==="
-        find . -maxdepth 8 -type f -name "*.jar" -print || true
-
-        JAR_FILE="$(find . -maxdepth 8 -type f -name "*.jar" | head -n 1)"
-        if [ -z "$JAR_FILE" ]; then
-          echo "ERROR: No JAR found anywhere in workspace."
+        # JarOutput artifact is unpacked here:
+        JAR_DIR="${CODEBUILD_SRC_DIR_JarOutput:-}"
+        if [ -z "$JAR_DIR" ]; then
+          echo "ERROR: CODEBUILD_SRC_DIR_JarOutput not set"
           exit 1
         fi
-        echo "Using JAR: $JAR_FILE"
+
+        echo "Searching JAR in $JAR_DIR"
+        find "$JAR_DIR" -type f -name "*.jar" -print
+        JAR_FILE=$(find "$JAR_DIR" -type f -name "*.jar" | head -n 1)
+
+        if [ -z "$JAR_FILE" ]; then
+          echo "ERROR: No JAR found in JarOutput"
+          exit 1
+        fi
+
         cp "$JAR_FILE" target/app.jar
         ls -la target
 
-        echo "=== Login to ECR ==="
-        AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-        aws ecr get-login-password --region "$AWS_REGION" \
-          | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+        AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+        aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 
         REPOSITORY_URI="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_REPO_NAME"
-        IMAGE_TAG="$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-7)"
-
-        echo "REPOSITORY_URI=$REPOSITORY_URI"
-        echo "IMAGE_TAG=$IMAGE_TAG"
+        IMAGE_TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-7)
 
   build:
     commands:
-      - |
-        set -e
-        docker build -t "$REPOSITORY_URI:latest" .
-        docker tag "$REPOSITORY_URI:latest" "$REPOSITORY_URI:$IMAGE_TAG"
+      - docker build -t "$REPOSITORY_URI:latest" .
+      - docker tag "$REPOSITORY_URI:latest" "$REPOSITORY_URI:$IMAGE_TAG"
 
   post_build:
     commands:
-      - |
-        set -e
-        docker push "$REPOSITORY_URI:latest"
-        docker push "$REPOSITORY_URI:$IMAGE_TAG"
-        printf '[{"name":"springboot-ui","imageUri":"%s"}]' "$REPOSITORY_URI:$IMAGE_TAG" > imagedefinitions.json
-        cat imagedefinitions.json
+      - docker push "$REPOSITORY_URI:latest"
+      - docker push "$REPOSITORY_URI:$IMAGE_TAG"
+      - printf '[{"name":"springboot-ui","imageUri":"%s"}]' "$REPOSITORY_URI:$IMAGE_TAG" > imagedefinitions.json
 
 artifacts:
   files:
