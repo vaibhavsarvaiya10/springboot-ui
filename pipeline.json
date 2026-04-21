@@ -1,0 +1,91 @@
+{
+  "pipeline": {
+    "name": "springboot-ui-pipeline",
+    "roleArn": "arn:aws:iam::430974886563:role/CodePipelineServiceRole",
+    "artifactStore": {
+      "type": "S3",
+      "location": "springboot-ui-artifacts-bucket"
+    },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "Source",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "AWS",
+              "provider": "CodeCommit",
+              "version": "1"
+            },
+            "outputArtifacts": [{ "name": "SourceOutput" }],
+            "configuration": {
+              "RepositoryName": "springboot-ui",
+              "BranchName": "master"
+            },
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Build-Jar",
+        "actions": [
+          {
+            "name": "JarBuild",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "inputArtifacts": [{ "name": "SourceOutput" }],
+            "outputArtifacts": [{ "name": "JarOutput" }],
+            "configuration": {
+              "ProjectName": "springboot-ui-jar-build"
+            },
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Build-Docker",
+        "actions": [
+          {
+            "name": "DockerBuild",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "inputArtifacts": [{ "name": "JarOutput" }],
+            "outputArtifacts": [{ "name": "DockerOutput" }],
+            "configuration": {
+              "ProjectName": "springboot-ui-docker-build"
+            },
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Deploy-EKS",
+        "actions": [
+          {
+            "name": "Deploy",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "inputArtifacts": [{ "name": "DockerOutput" }],
+            "configuration": {
+              "ProjectName": "springboot-ui-eks-deploy"
+            },
+            "runOrder": 1
+          }
+        ]
+      }
+    ]
+  }
+}

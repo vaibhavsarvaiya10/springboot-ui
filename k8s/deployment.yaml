@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springboot-ui
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: springboot-ui
+  template:
+    metadata:
+      labels:
+        app: springboot-ui
+    spec:
+      containers:
+        - name: springboot-ui
+          image: 430974886563.dkr.ecr.ap-south-1.amazonaws.com/springboot-ui-ecr:latest
+          ports:
+            - containerPort: 8080
