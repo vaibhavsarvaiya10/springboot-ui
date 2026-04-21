@@ -12,3 +12,6 @@ phases:
 artifacts:
   files:
     - target/*.jar
+    - Dockerfile
+    - buildspec.docker.yml
+    - k8s/**/*
