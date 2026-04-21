@@ -8,25 +8,25 @@ env:
 phases:
   pre_build:
     commands:
-      - echo "=== Where am I? ==="
+      - echo "=== Working directory ==="
       - pwd
-      - echo "=== List workspace ==="
+      - echo "=== List files ==="
       - ls -la
-      - echo "=== Find jar anywhere ==="
-      - find . -maxdepth 6 -type f -name "*.jar" -print
 
-      # ---- Make sure Dockerfile can COPY target/*.jar ----
+      - echo "=== Finding JAR ==="
       - mkdir -p target
-      - JAR_PATH=$(find . -maxdepth 6 -type f -name "*.jar" | head -n 1)
-      - echo "Using jar: $JAR_PATH"
+      - 'JAR_PATH=$(find . -maxdepth 6 -type f -name "*.jar" | head -n 1)'
+      - echo "Found JAR at: $JAR_PATH"
       - cp "$JAR_PATH" target/app.jar
       - ls -la target
 
-      - echo Logging in to Amazon ECR
-      - AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - echo "Logging in to Amazon ECR"
+      - 'AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)'
       - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-      - REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_REPO_NAME
-      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - 'REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_REPO_NAME'
+      - 'IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)'
+      - echo "REPOSITORY_URI=$REPOSITORY_URI"
+      - echo "IMAGE_TAG=$IMAGE_TAG"
 
   build:
     commands:
@@ -37,7 +37,8 @@ phases:
     commands:
       - docker push $REPOSITORY_URI:latest
       - docker push $REPOSITORY_URI:$IMAGE_TAG
-      - printf '[{"name":"springboot-ui","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imagedefinitions.json
+      - printf '[{"name":"springboot-ui","imageUri":"%s"}]' "$REPOSITORY_URI:$IMAGE_TAG" > imagedefinitions.json
+      - cat imagedefinitions.json
 
 artifacts:
   files:
