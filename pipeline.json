@@ -74,20 +74,24 @@
       {
         "name": "Deploy-EKS",
         "actions": [
-          {
+            {
             "name": "Deploy",
             "actionTypeId": {
-              "category": "Build",
-              "owner": "AWS",
-              "provider": "CodeBuild",
-              "version": "1"
+                "category": "Build",
+                "owner": "AWS",
+                "provider": "CodeBuild",
+                "version": "1"
             },
-            "inputArtifacts": [{ "name": "DockerOutput" }],
+            "inputArtifacts": [
+                { "name": "SourceOutput" },
+                { "name": "DockerOutput" }
+            ],
             "configuration": {
-              "ProjectName": "springboot-ui-eks-deploy"
+                "ProjectName": "springboot-ui-eks-deploy",
+                "PrimarySource": "SourceOutput"
             },
             "runOrder": 1
-          }
+            }
         ]
       }
     ]
