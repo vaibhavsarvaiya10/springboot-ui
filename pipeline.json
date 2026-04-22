@@ -83,12 +83,10 @@
                 "version": "1"
             },
             "inputArtifacts": [
-                { "name": "SourceOutput" },
-                { "name": "DockerOutput" }
+                { "name": "JarOutput" }
             ],
             "configuration": {
-                "ProjectName": "springboot-ui-eks-deploy",
-                "PrimarySource": "SourceOutput"
+                "ProjectName": "springboot-ui-eks-deploy"
             },
             "runOrder": 1
             }
